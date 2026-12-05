@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<title>ふわり</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='20' fill='%23FF4D8D'/%3E%3Ccircle cx='32' cy='32' r='11' fill='white'/%3E%3Ccircle cx='47' cy='17' r='5' fill='%23FFD23F'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#FFFFFF; --bg2:#F6F7F9; --bg3:#EEF0F4; --line:#ECEEF2;
+  --text:#17191F; --sub:#8B919E;
+  --pink:#FF4D8D; --pink-soft:#FFEAF2;
+  --blue:#3D8BFF; --blue-soft:#E8F1FF;
+  --yellow:#FFD23F; --mint:#22D3A0; --red:#FF4D4D;
+  --r:18px;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  font-family:'Noto Sans JP',-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI',Meiryo,sans-serif;
+  color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;
+  font-size:15px;line-height:1.55;overscroll-behavior:none;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+[hidden]{display:none!important}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+#app.vb{--safe-top:0px}
+.shell{flex:1;min-height:0;display:flex}
+
+/* ---------- ボイスバー ---------- */
+#voiceBar{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));
+  background:var(--blue);color:#fff;
+}
+.vb-info{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;color:#fff;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live{width:9px;height:9px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 0 rgba(255,210,63,.7);animation:pulse 1.6s infinite;flex:none}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(255,210,63,0)}100%{box-shadow:0 0 0 0 rgba(255,210,63,0)}}
+#voiceBar .icon-btn{background:rgba(255,255,255,.2);color:#fff}
+#voiceBar .icon-btn.off{background:#fff;color:var(--red)}
+#voiceBar .icon-btn.danger{background:var(--red)}
+.icon-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);color:var(--text);transition:transform .12s,background .15s}
+.icon-btn:active{transform:scale(.92)}
+
+/* ---------- サイドバー ---------- */
+.side{width:300px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--bg);min-height:0}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 20px 8px;padding-top:calc(18px + var(--safe-top))}
+.logo{width:34px;height:34px;border-radius:11px;background:var(--pink);position:relative;flex:none}
+.logo::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff}
+.logo::after{content:"";position:absolute;right:-3px;top:-3px;width:11px;height:11px;border-radius:50%;background:var(--yellow);border:2px solid #fff}
+.brand h1{margin:0;font-size:21px;font-weight:800;letter-spacing:.02em}
+.me{margin:10px 14px 4px;padding:10px 12px;border-radius:var(--r);background:var(--bg2);display:flex;align-items:center;gap:10px;text-align:left;width:calc(100% - 28px);transition:background .15s}
+.me:hover{background:var(--bg3)}
+.me .nm{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me .sub{display:block;font-size:11px;font-weight:500;color:var(--sub)}
+.me .ic{color:var(--sub);width:17px;height:17px}
+.sec{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 6px;font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.06em}
+.sec .icon-btn{width:30px;height:30px;background:var(--pink);color:#fff}
+.sec .icon-btn .ic{width:16px;height:16px;stroke-width:2.6}
+#roomList{flex:1;overflow-y:auto;padding:0 10px 14px;min-height:0}
+.room{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border-radius:14px;text-align:left;transition:background .12s}
+.room:hover{background:var(--bg2)}
+.room.on{background:var(--pink-soft)}
+.rico{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-weight:800;font-size:16px;flex:none;
+  color:var(--c);background:color-mix(in srgb,var(--c) 14%,#fff)}
+.room .rn{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .rs{display:block;font-size:11px;font-weight:500;color:var(--sub)}
+.badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--pink);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+.vchip{display:flex;align-items:center;gap:3px;padding:3px 8px;border-radius:10px;background:var(--blue-soft);color:var(--blue);font-size:11px;font-weight:800}
+.vchip .ic{width:12px;height:12px;stroke-width:2.4}
+.side-foot{padding:10px 20px calc(12px + var(--safe-bottom));font-size:12px;color:var(--sub);display:flex;align-items:center;gap:7px;border-top:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);flex:none}
+
+/* ---------- メイン ---------- */
+.main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--bg)}
+.empty-main{flex:1;display:grid;place-content:center;text-align:center;color:var(--sub);gap:8px}
+.empty-main b{font-size:18px;color:var(--text)}
+.room-head{display:flex;align-items:center;gap:10px;padding:12px 16px;padding-top:calc(12px + var(--safe-top));border-bottom:1px solid var(--line);background:var(--bg)}
+.room-head .rico{width:36px;height:36px;border-radius:12px;font-size:15px}
+.room-head .ttl{flex:1;min-width:0}
+.room-head h2{margin:0;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-head .on{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:5px}
+#backBtn{display:none}
+
+/* ボイスパネル */
+#voicePanel{padding:10px 16px 0}
+.vp{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--bg)}
+.vp-head{display:flex;align-items:center;gap:8px;flex:1;min-width:150px}
+.vp-head .ic{color:var(--blue)}
+.vp-head b{font-size:14px}
+.vp-head .sub{font-size:12px;color:var(--sub);font-weight:500}
+.vp-people{display:flex;flex-wrap:wrap;gap:10px;width:100%;padding:2px 0 4px;order:3}
+.person{display:flex;flex-direction:column;align-items:center;gap:4px;width:56px}
+.person .pn{font-size:11px;font-weight:700;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .av{position:relative}
+.mutebadge{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;border:2px solid #fff}
+.mutebadge .ic{width:10px;height:10px;stroke-width:3}
+.vp-actions{display:flex;gap:8px;align-items:center}
+
+.btn{border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:6px;transition:transform .12s,filter .15s}
+.btn:active{transform:scale(.96)}
+.btn .ic{width:17px;height:17px}
+.btn.pink{background:var(--pink);color:#fff}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.ghost{background:var(--bg2);color:var(--text)}
+.btn.red{background:var(--red);color:#fff}
+.btn.off{background:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* アバター */
+.av{--s:40px;width:var(--s);height:var(--s);border-radius:50%;background:var(--c,#999);color:#fff;font-weight:800;display:grid;place-items:center;flex:none;
+  font-size:calc(var(--s)*.42);transition:box-shadow .15s;user-select:none}
+.av.speaking{box-shadow:0 0 0 3px #fff,0 0 0 5.5px var(--mint);animation:talk .9s ease-in-out infinite}
+@keyframes talk{50%{box-shadow:0 0 0 3px #fff,0 0 0 8px rgba(34,211,160,.45)}}
+
+/* メッセージ */
+.msgs{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 8px;display:flex;flex-direction:column;overscroll-behavior:contain}
+.msgs::before{content:"";flex:1}
+.day{align-self:center;margin:14px 0 8px;padding:3px 12px;border-radius:999px;background:var(--bg2);color:var(--sub);font-size:11px;font-weight:700}
+.row{display:flex;gap:8px;margin-top:2px;max-width:100%}
+.row.first{margin-top:12px}
+.row.me{flex-direction:row-reverse}
+.row .avwrap{width:36px;flex:none}
+.row .col{display:flex;flex-direction:column;min-width:0;max-width:min(78%,560px)}
+.row.me .col{align-items:flex-end}
+.uname{font-size:12px;font-weight:700;color:var(--sub);margin:0 4px 3px}
+.line{display:flex;align-items:flex-end;gap:6px}
+.row.me .line{flex-direction:row-reverse}
+.bubble{padding:9px 14px;border-radius:18px;background:var(--bg2);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.bubble a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.row.me .bubble{background:var(--pink);color:#fff}
+.row:not(.me).last .bubble{border-bottom-left-radius:6px}
+.row.me.last .bubble{border-bottom-right-radius:6px}
+.row.pending .bubble{opacity:.6}
+.time{font-size:10.5px;color:var(--sub);flex:none;padding-bottom:2px}
+.actions{display:none;align-self:center}
+.row.me.show .actions{display:flex}
+.del{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:var(--bg2);color:var(--red);font-size:12px;font-weight:800}
+.del .ic{width:14px;height:14px}
+.empty-chat{margin:auto;text-align:center;color:var(--sub);padding:30px 0}
+.empty-chat b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+#toBottom{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;background:var(--text);color:#fff;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;display:flex;gap:5px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:5}
+#toBottom .ic{width:14px;height:14px;stroke-width:2.6}
+
+/* 入力欄 */
+.composer{display:flex;align-items:flex-end;gap:8px;padding:8px 12px;padding-bottom:calc(10px + var(--safe-bottom));background:var(--bg)}
+.composer textarea{flex:1;resize:none;border:1.5px solid var(--line);background:var(--bg2);border-radius:22px;padding:10px 16px;max-height:130px;min-height:42px;outline:none;font-size:16px;line-height:1.5;transition:border-color .15s,background .15s}
+.composer textarea:focus{border-color:var(--pink);background:#fff}
+#sendBtn{width:42px;height:42px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;flex:none;transition:transform .12s,opacity .15s}
+#sendBtn:active{transform:scale(.92)}
+#sendBtn:disabled{opacity:.35}
+
+/* モーダル */
+.backdrop{position:fixed;inset:0;background:rgba(23,25,31,.38);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:380px;background:#fff;border-radius:26px;padding:24px 22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:pop .18s}
+@keyframes pop{from{transform:translateY(10px) scale(.97);opacity:0}}
+.sheet h3{margin:0 0 4px;font-size:19px;font-weight:800}
+.sheet p{margin:0 0 16px;color:var(--sub);font-size:13px}
+.sheet .prev{display:flex;justify-content:center;margin:6px 0 14px}
+.input{width:100%;border:1.5px solid var(--line);background:var(--bg2);border-radius:14px;padding:12px 14px;font-size:16px;outline:none;transition:border-color .15s,background .15s}
+.input:focus{border-color:var(--pink);background:#fff}
+.lbl{display:block;font-size:12px;font-weight:700;color:var(--sub);margin:14px 2px 8px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:32px;height:32px;border-radius:50%;background:var(--c);position:relative;transition:transform .12s}
+.sw.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c);transform:scale(1.05)}
+.sheet .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.sheet .btns .btn{padding:11px 20px}
+.err{color:var(--red);font-size:12px;font-weight:700;margin-top:8px;min-height:16px}
+
+#toast{position:fixed;left:50%;top:calc(14px + var(--safe-top));transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:var(--text);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:pop .18s;max-width:90vw;text-align:center}
+
+.setup{max-width:520px;margin:10vh auto;padding:0 22px}
+.setup h2{font-size:22px}
+.setup code,.setup pre{background:var(--bg2);border-radius:8px;padding:2px 6px;font-size:13px}
+.setup ol{padding-left:20px;line-height:1.9}
+
+/* ---------- スマホ ---------- */
+@media (max-width:860px){
+  .side{width:100%;border-right:0}
+  .main{width:100%}
+  .shell[data-view="list"] .main{display:none}
+  .shell[data-view="room"] .side{display:none}
+  #backBtn{display:grid;margin-left:-6px}
+  .row .col{max-width:80%}
+}
+@media (min-width:861px){
+  .room-head{padding-left:22px;padding-right:22px}
+  .msgs{padding:18px 26px 8px}
+  #voicePanel{padding:12px 22px 0}
+  .composer{padding:10px 22px calc(16px + var(--safe-bottom))}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="voiceBar" hidden></div>
+  <div class="shell" data-view="list">
+    <aside class="side">
+      <div class="brand"><div class="logo"></div><h1 id="brandName">ふわり</h1></div>
+      <button class="me" id="meBtn" aria-label="プロフィールを変更"></button>
+      <div class="sec"><span>ルーム</span><button class="icon-btn" id="addRoom" aria-label="ルームを作る"></button></div>
+      <nav id="roomList"></nav>
+      <div class="side-foot"><span class="dot"></span><span id="onlineCount">接続中…</span></div>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>
+  <div id="audioBox" hidden></div>
+  <div id="modal"></div>
+  <div id="toast"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =========================================================
+   設定（ここだけ書き換えればOK）
+   ========================================================= */
+const APP_NAME = 'ふわり';
+const SUPABASE_URL = 'https://tmujuurcxptdqgcprpqu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtdWp1dXJjeHB0ZHFnY3BycHF1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxOTU1MTMsImV4cCI6MjEwNzc3MTUxM30.TJJsag5UetFYOzqQ02wMM73Lg0M6ut_aszxvi9hZEdA';
+
+const POP = ['#FF4D8D', '#FF8A3D', '#FFC93D', '#22D3A0', '#3D8BFF', '#9B6BFF'];
+const MAX_VOICE = 6;                 // ボイスチャットの最大人数（全員が互いにつながる方式のため）
+const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+
+/* ========================================================= */
+const $ = (s, el = document) => el.querySelector(s);
+const isTouch = matchMedia('(pointer: coarse)').matches;
+const isMobile = () => matchMedia('(max-width: 860px)').matches;
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) { if (kid == null || kid === false) continue; el.append(kid); }
+  return el;
+}
+
+const ICONS = {
+  mic: '<path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>',
+  micOff: '<path d="M15 9.3V6a3 3 0 0 0-5.9-.8M9 9v2a3 3 0 0 0 4.7 2.5"/><path d="M19 11a7 7 0 0 1-1.1 3.8M5 11a7 7 0 0 0 11 5.7M12 18v3M3 3l18 18"/>',
+  send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
+  back: '<path d="M15 18l-6-6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  pencil: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  leave: '<path d="M16 17l5-5-5-5M21 12H9M13 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8"/>',
+  headphones: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-7h3zM3 19a2 2 0 0 0 2 2h1v-7H3z"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+  down: '<path d="M12 5v14M19 12l-7 7-7-7"/>'
+};
+function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name] || '';
+  return s;
+}
+
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+}
+
+function toast(text, ms = 2600) {
+  const t = h('div', { class: 'toast' }, text);
+  $('#toast').append(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+/* =========================================================
+   状態
+   ========================================================= */
+const sb = (SUPABASE_URL.startsWith('__') || !window.supabase) ? null :
+  window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    realtime: { params: { eventsPerSecond: 20 } }
+  });
+
+const S = {
+  me: null, profile: null,
+  rooms: [], roomId: null,
+  messages: [], profiles: new Map(),
+  unread: {}, presence: [],
+  speaking: new Set(),
+  lobbyReady: false, openActions: null
+};
+const voice = { room: null, stream: null, muted: false, peers: new Map(), early: {}, ctx: null, levels: new Map(), tries: {} };
+let lobby = null;
+
+const roomById = id => S.rooms.find(r => r.id === id);
+const initialOf = name => Array.from(name || '?')[0];
+const profOf = id => S.profiles.get(id) || { name: 'ゲスト', color: '#B5BAC4' };
+function setProfile(id, p) { if (id && p && p.name) S.profiles.set(id, { name: p.name, color: p.color || '#B5BAC4' }); }
+
+function avatar(id, size = 40, extraClass = '') {
+  const p = profOf(id);
+  return h('div', { class: 'av ' + extraClass + (S.speaking.has(id) ? ' speaking' : ''), 'data-uid': id, style: `--c:${p.color};--s:${size}px` }, initialOf(p.name));
+}
+
+/* =========================================================
+   起動
+   ========================================================= */
+async function boot() {
+  $('#brandName').textContent = APP_NAME;
+  document.title = APP_NAME;
+  $('#addRoom').append(icon('plus'));
+  $('#addRoom').addEventListener('click', roomModal);
+  $('#meBtn').addEventListener('click', () => profileModal(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = $('#modal').lastElementChild; if (m && m.dataset.dismiss !== '0') m.remove(); } });
+
+  if (!sb) return showSetup('設定が未入力です', ['<code>index.html</code> の上のほうにある <code>SUPABASE_URL</code> と <code>SUPABASE_ANON_KEY</code> を入力してね。']);
+
+  let { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    const r = await sb.auth.signInAnonymously();
+    if (r.error) return showSetup('ログインできませんでした', [
+      'Supabase の <b>Authentication → Sign In / Providers</b> で <b>Allow anonymous sign-ins</b> をオンにしてね。',
+      '<small>' + esc(r.error.message) + '</small>']);
+    session = r.data.session;
+  }
+  S.me = session.user.id;
+
+  const pr = await sb.from('kc_profiles').select('*').eq('id', S.me).maybeSingle();
+  if (pr.error) return showSetup('データベースの準備がまだです', [
+    'Supabase の <b>SQL Editor</b> で <code>setup.sql</code> の中身を貼り付けて Run してね。',
+    '<small>' + esc(pr.error.message) + '</small>']);
+  if (pr.data) { S.profile = pr.data; }
+  else { S.profile = await profileModal(true); }
+  setProfile(S.me, S.profile);
+
+  renderMe();
+  await loadRooms();
+  connectLobby();
+  startTimers();
+  if (!isMobile() && S.rooms.length) openRoom(S.rooms[0].id); else renderMain();
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function showSetup(title, lines) {
+  $('#app').innerHTML = '<div class="setup"><h2>' + esc(title) + '</h2><ol>' + lines.map(l => '<li>' + l + '</li>').join('') + '</ol></div>';
+}
+
+/* =========================================================
+   モーダル
+   ========================================================= */
+function modal(content, { dismiss = true } = {}) {
+  const bd = h('div', { class: 'backdrop', 'data-dismiss': dismiss ? '1' : '0', onclick: e => { if (dismiss && e.target === bd) bd.remove(); } },
+    h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, content));
+  $('#modal').append(bd);
+  return () => bd.remove();
+}
+
+function colorPicker(initial, onChange) {
+  let color = initial;
+  const box = h('div', { class: 'swatches' });
+  const draw = () => {
+    box.replaceChildren(...POP.map(c => h('button', { type: 'button', class: 'sw' + (c === color ? ' on' : ''), style: `--c:${c}`, 'aria-label': '色 ' + c,
+      onclick: () => { color = c; draw(); onChange(c); } })));
+  };
+  draw();
+  return { el: box, get: () => color };
+}
+
+function profileModal(first) {
+  return new Promise(resolve => {
+    const startColor = S.profile?.color || POP[Math.floor(Math.random() * POP.length)];
+    const input = h('input', { class: 'input', maxlength: '20', placeholder: 'ニックネーム（20文字まで）', value: S.profile?.name || '', autocomplete: 'off' });
+    const prev = h('div', { class: 'prev' });
+    const err = h('div', { class: 'err' });
+    const drawPrev = c => prev.replaceChildren(h('div', { class: 'av', style: `--c:${c};--s:64px` }, initialOf(input.value.trim() || '？')));
+    const picker = colorPicker(startColor, drawPrev);
+    drawPrev(startColor);
+    input.addEventListener('input', () => drawPrev(picker.get()));
+    const save = h('button', { class: 'btn pink', type: 'button' }, first ? 'はじめる' : '保存する');
+    let close;
+    const submit = async () => {
+      const name = input.value.trim();
+      if (!name) { err.textContent = 'ニックネームを入力してね'; return; }
+      save.disabled = true;
+      const row = { id: S.me, name, color: picker.get(), updated_at: new Date().toISOString() };
+      const { error } = await sb.from('kc_profiles').upsert(row);
+      if (error) { err.textContent = '保存できませんでした'; save.disabled = false; return; }
+      S.profile = { id: S.me, name: row.name, color: row.color };
+      setProfile(S.me, S.profile);
+      if (!first) {
+        lobby?.send({ type: 'broadcast', event: 'profile', payload: { id: S.me, name: row.name, color: row.color } });
+        trackPresence(); renderMe(); renderAll();
+        toast('プロフィールを変更したよ');
+      }
+      close(); resolve(S.profile);
+    };
+    save.addEventListener('click', submit);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) submit(); });
+    const buttons = [first ? null : h('button', { class: 'btn ghost', type: 'button', onclick: () => { close(); resolve(S.profile); } }, 'キャンセル'), save];
+    close = modal([
+      h('h3', {}, first ? 'はじめまして！' : 'プロフィール'),
+      h('p', {}, first ? 'ニックネームと色を決めてね。あとから変えられるよ。' : 'ニックネームと色を変えられるよ。'),
+      prev, input,
+      h('label', { class: 'lbl' }, 'アイコンの色'), picker.el, err,
+      h('div', { class: 'btns' }, buttons)
+    ], { dismiss: !first });
+    setTimeout(() => input.focus(), 60);
+  });
+}
+
+function roomModal() {
+  const input = h('input', { class: 'input', maxlength: '20', placeholder: 'ルーム名（20文字まで）', autocomplete: 'off' });
+  const err = h('div', { class: 'err' });
+  const picker = colorPicker(POP[Math.floor(Math.random() * POP.length)], () => {});
+  const ok = h('button', { class: 'btn pink', type: 'button' }, '作成');
+  let close;
+  const submit = async () => {
+    const name = input.value.trim();
+    if (!name) { err.textContent = 'ルーム名を入力してね'; return; }
+    ok.disabled = true;
+    const { data, error } = await sb.from('kc_rooms').insert({ name, color: picker.get(), created_by: S.me }).select().single();
+    if (error) { err.textContent = '作成できませんでした'; ok.disabled = false; return; }
+    lobby?.send({ type: 'broadcast', event: 'rooms', payload: {} });
+    await loadRooms(); close(); openRoom(data.id);
+  };
+  ok.addEventListener('click', submit);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) submit(); });
+  close = modal([
+    h('h3', {}, 'ルームを作る'), h('p', {}, '話したいテーマで部屋を作ろう。'),
+    input, h('label', { class: 'lbl' }, 'ルームの色'), picker.el, err,
+    h('div', { class: 'btns' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => close() }, 'キャンセル'), ok)
+  ]);
+  setTimeout(() => input.focus(), 60);
+}
+
+function confirmModal(title, text, okLabel, onOk) {
+  let close;
+  close = modal([
+    h('h3', {}, title), h('p', {}, text),
+    h('div', { class: 'btns' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => close() }, 'やめる'),
+      h('button', { class: 'btn red', type: 'button', onclick: async () => { close(); await onOk(); } }, okLabel))
+  ]);
+}
+
+/* =========================================================
+   ルーム
+   ========================================================= */
+async function loadRooms() {
+  const { data, error } = await sb.from('kc_rooms').select('*').order('created_at', { ascending: true });
+  if (error || !data) return;
+  S.rooms = data;
+  if (S.roomId && !roomById(S.roomId)) { S.roomId = null; S.messages = []; setView('list'); }
+  if (voice.room && !roomById(voice.room)) leaveVoice();
+  renderSidebar(); renderMain();
+}
+
+function setView(v) { $('.shell').dataset.view = v; }
+
+async function openRoom(id) {
+  if (!roomById(id)) return;
+  S.roomId = id; S.messages = []; S.unread[id] = 0; S.openActions = null;
+  trackPresence(); setView('room'); updateTitle();
+  renderSidebar(); renderMain(); renderMessages(true);
+  const { data } = await sb.from('kc_messages').select('*').eq('room_id', id).order('created_at', { ascending: false }).limit(100);
+  if (S.roomId !== id) return;
+  S.messages = (data || []).reverse();
+  await ensureProfiles(S.messages);
+  if (S.roomId !== id) return;
+  renderMessages(true);
+  setTimeout(() => $('#msgInput')?.focus({ preventScroll: true }), 50);
+}
+
+async function deleteRoom(id) {
+  const { error } = await sb.from('kc_rooms').delete().eq('id', id).eq('created_by', S.me);
+  if (error) return toast('削除できませんでした');
+  lobby?.send({ type: 'broadcast', event: 'rooms', payload: {} });
+  if (voice.room === id) leaveVoice();
+  S.roomId = null; S.messages = []; setView('list');
+  await loadRooms();
+  if (!isMobile() && S.rooms.length) openRoom(S.rooms[0].id);
+  toast('ルームを削除したよ');
+}
+
+/* =========================================================
+   メッセージ
+   ========================================================= */
+async function ensureProfiles(msgs) {
+  const need = [...new Set(msgs.map(m => m.user_id))].filter(id => !S.profiles.has(id));
+  if (!need.length) return;
+  const { data } = await sb.from('kc_profiles').select('id,name,color').in('id', need);
+  (data || []).forEach(p => setProfile(p.id, p));
+}
+
+async function onRemoteMsg(payload, viaBroadcast) {
+  const m = payload && payload.message;
+  if (!m || !m.id || m.user_id === S.me) return;
+  if (payload.profile) setProfile(m.user_id, payload.profile);
+  if (m.room_id !== S.roomId) {
+    if (!roomById(m.room_id)) return;
+    S.unread[m.room_id] = (S.unread[m.room_id] || 0) + 1;
+    renderSidebar(); updateTitle(); return;
+  }
+  const ex = S.messages.find(x => x.id === m.id);
+  if (ex) { delete ex._bc; return; }
+  S.messages.push(viaBroadcast ? { ...m, _bc: Date.now() } : m);
+  await ensureProfiles([m]);
+  if (S.roomId === m.room_id) renderMessages(false, true);
+}
+
+async function sendMessage(text) {
+  text = text.trim();
+  if (!text || !S.roomId) return false;
+  if (text.length > 1000) { toast('1000文字までだよ'); return false; }
+  const m = { id: uuid(), room_id: S.roomId, user_id: S.me, content: text, created_at: new Date().toISOString() };
+  S.messages.push({ ...m, _pending: true });
+  renderMessages(true);
+  // 保存を待たずに先に相手へ届ける（速い）。保存に失敗したら取り消す
+  lobby?.send({ type: 'broadcast', event: 'msg', payload: { message: m, profile: { name: S.profile.name, color: S.profile.color } } });
+  const { error } = await sb.from('kc_messages').insert({ id: m.id, room_id: m.room_id, user_id: m.user_id, content: m.content });
+  if (error) {
+    S.messages = S.messages.filter(x => x.id !== m.id);
+    lobby?.send({ type: 'broadcast', event: 'msg-del', payload: { id: m.id, room_id: m.room_id } });
+    renderMessages(false); toast('送信できなかったよ');
+    return false;
+  }
+  const mine = S.messages.find(x => x.id === m.id); if (mine) delete mine._pending;
+  renderMessages(false);
+  return true;
+}
+
+async function deleteMessage(id) {
+  const { error } = await sb.from('kc_messages').delete().eq('id', id).eq('user_id', S.me);
+  if (error) return toast('削除できなかったよ');
+  const m = S.messages.find(x => x.id === id);
+  S.messages = S.messages.filter(x => x.id !== id);
+  lobby?.send({ type: 'broadcast', event: 'msg-del', payload: { id, room_id: m ? m.room_id : S.roomId } });
+  S.openActions = null; renderMessages(false);
+}
+
+// 3秒おきの確認: 取りこぼしの補充 / 先行通知の確定 / 削除の反映
+async function poll() {
+  const id = S.roomId; if (!id || document.hidden) return;
+  const { data, error } = await sb.from('kc_messages').select('*').eq('room_id', id).order('created_at', { ascending: false }).limit(50);
+  if (error || !data || S.roomId !== id) return;
+  const db = new Map(data.map(r => [r.id, r]));
+  const windowAll = data.length < 50;
+  const oldest = data.length ? data[data.length - 1].created_at : null;
+  const now = Date.now();
+  let changed = false, added = false;
+  const kept = [];
+  for (const m of S.messages) {
+    const inDb = db.has(m.id);
+    if (inDb) { if (m._bc) { delete m._bc; } kept.push(m); continue; }
+    const inWindow = windowAll || (oldest && m.created_at >= oldest);
+    const young = m._pending || (m._bc && now - m._bc < 20000);
+    if (inWindow && !young) { changed = true; continue; }   // DBに無い＝削除済み or 偽の通知
+    kept.push(m);
+  }
+  const have = new Set(kept.map(m => m.id));
+  const fresh = data.filter(r => !have.has(r.id)).reverse();
+  if (fresh.length) { kept.push(...fresh); added = true; }
+  if (added) kept.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
+  if (changed || added) {
+    S.messages = kept;
+    await ensureProfiles(fresh);
+    if (S.roomId === id) renderMessages(false, true);
+  }
+}
+
+/* =========================================================
+   リアルタイム（ロビー）
+   ========================================================= */
+function connectLobby() {
+  lobby = sb.channel('kc-lobby', { config: { broadcast: { self: false }, presence: { key: S.me } } });
+  lobby
+    .on('presence', { event: 'sync' }, onPresence)
+    .on('broadcast', { event: 'msg' }, ({ payload }) => onRemoteMsg(payload, true))
+    .on('broadcast', { event: 'msg-del' }, ({ payload }) => {
+      if (!payload || !payload.id) return;
+      const had = S.messages.some(m => m.id === payload.id);
+      if (had) { S.messages = S.messages.filter(m => m.id !== payload.id); renderMessages(false); }
+    })
+    .on('broadcast', { event: 'profile' }, ({ payload }) => {
+      if (!payload || !payload.id) return; setProfile(payload.id, payload); renderAll();
+    })
+    .on('broadcast', { event: 'rooms' }, () => loadRooms())
+    .on('broadcast', { event: 'rtc' }, ({ payload }) => handleSignal(payload))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'kc_messages' }, ({ new: row }) => onRemoteMsg({ message: row }, false))
+    .subscribe(status => {
+      if (status === 'SUBSCRIBED') { S.lobbyReady = true; trackPresence(); }
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { $('#onlineCount').textContent = '再接続中…'; }
+    });
+}
+
+function trackPresence() {
+  if (!lobby || !S.lobbyReady || !S.profile) return;
+  lobby.track({ name: S.profile.name, color: S.profile.color, room: S.roomId, voiceRoom: voice.room, muted: voice.muted });
+}
+
+function onPresence() {
+  const st = lobby.presenceState();
+  S.presence = Object.entries(st).map(([id, metas]) => ({ id, ...metas[metas.length - 1] }));
+  S.presence.forEach(p => { if (p.id !== S.me) setProfile(p.id, p); });
+  renderAll(); syncPeers();
+}
+
+function allPresence() {
+  const list = S.presence.slice();
+  if (!list.some(p => p.id === S.me)) list.push({ id: S.me, name: S.profile?.name, color: S.profile?.color, room: S.roomId, voiceRoom: voice.room, muted: voice.muted });
+  return list;
+}
+const voiceMembers = rid => allPresence().filter(p => p.voiceRoom === rid);
+
+function startTimers() {
+  setInterval(poll, 3000);
+  setInterval(loadRooms, 20000);
+  setInterval(levelTick, 120);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); updateTitle(); } });
+  addEventListener('pagehide', () => { try { closeAllPeers(); } catch (e) {} });
+}
+
+/* =========================================================
+   描画
+   ========================================================= */
+function updateTitle() {
+  const total = Object.values(S.unread).reduce((a, b) => a + b, 0);
+  document.title = (total ? `(${total}) ` : '') + APP_NAME;
+}
+
+function renderAll() { renderMe(); renderSidebar(); renderHeadInfo(); renderVoicePanel(); renderVoiceBar(); if (S.roomId) renderMessages(false); }
+
+function renderMe() {
+  if (!S.profile) return;
+  $('#meBtn').replaceChildren(
+    h('div', { class: 'av', style: `--c:${S.profile.color};--s:38px` }, initialOf(S.profile.name)),
+    h('div', { class: 'nm' }, S.profile.name, h('span', { class: 'sub' }, 'プロフィールを変更')),
+    icon('pencil'));
+}
+
+function renderSidebar() {
+  const list = $('#roomList');
+  list.replaceChildren(...S.rooms.map(r => {
+    const vc = voiceMembers(r.id).length;
+    const un = S.unread[r.id] || 0;
+    const here = allPresence().filter(p => p.room === r.id).length;
+    return h('button', { class: 'room' + (r.id === S.roomId ? ' on' : ''), onclick: () => openRoom(r.id) },
+      h('div', { class: 'rico', style: `--c:${r.color}` }, initialOf(r.name)),
+      h('div', { class: 'rn' }, r.name, h('span', { class: 'rs' }, here ? `${here}人が見ています` : 'だれもいません')),
+      vc ? h('span', { class: 'vchip' }, icon('mic'), vc) : null,
+      un ? h('span', { class: 'badge' }, un > 99 ? '99+' : un) : null);
+  }));
+  const n = allPresence().length;
+  $('#onlineCount').textContent = `オンライン ${n}人`;
+}
+
+function renderMain() {
+  const main = $('#main');
+  const room = roomById(S.roomId);
+  if (!room) {
+    main.replaceChildren(h('div', { class: 'empty-main' }, h('b', {}, 'ルームを選んでね'), h('span', {}, 'みんなとおしゃべりしよう')));
+    return;
+  }
+  const input = h('textarea', { id: 'msgInput', rows: '1', placeholder: 'メッセージを入力', maxlength: '1000', enterkeyhint: 'send', 'aria-label': 'メッセージ' });
+  const sendBtn = h('button', { id: 'sendBtn', type: 'submit', 'aria-label': '送信', disabled: true }, icon('send'));
+  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 130) + 'px'; sendBtn.disabled = !input.value.trim(); };
+  input.addEventListener('input', grow);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isTouch) { e.preventDefault(); form.requestSubmit(); }
+  });
+  const form = h('form', { class: 'composer', onsubmit: e => {
+    e.preventDefault();
+    const t = input.value; if (!t.trim()) return;
+    input.value = ''; grow();
+    sendMessage(t).then(ok => { if (!ok) { input.value = t; grow(); } });
+    if (!isTouch) input.focus();
+  } }, input, sendBtn);
+
+  const isOwner = room.created_by === S.me;
+  main.replaceChildren(
+    h('header', { class: 'room-head' },
+      h('button', { id: 'backBtn', class: 'icon-btn', 'aria-label': '戻る', onclick: () => { S.roomId = null; trackPresence(); setView('list'); renderSidebar(); } }, icon('back')),
+      h('div', { class: 'rico', style: `--c:${room.color}` }, initialOf(room.name)),
+      h('div', { class: 'ttl' }, h('h2', {}, room.name), h('div', { class: 'on', id: 'headInfo' })),
+      isOwner ? h('button', { class: 'icon-btn', 'aria-label': 'ルームを削除', onclick: () => confirmModal('ルームを削除する？', `「${room.name}」とメッセージがすべて消えます。`, '削除する', () => deleteRoom(room.id)) }, icon('trash')) : null),
+    h('section', { id: 'voicePanel' }),
+    h('div', { class: 'msgs', id: 'msgs' }),
+    h('button', { id: 'toBottom', hidden: true, onclick: () => scrollBottom(true) }, icon('down'), '新着メッセージ'),
+    form);
+  $('#msgs').addEventListener('scroll', () => { if (nearBottom()) $('#toBottom').hidden = true; }, { passive: true });
+  renderHeadInfo(); renderVoicePanel();
+}
+
+function renderHeadInfo() {
+  const el = $('#headInfo'); if (!el || !S.roomId) return;
+  const n = allPresence().filter(p => p.room === S.roomId).length;
+  el.replaceChildren(h('span', { class: 'dot' }), `${Math.max(n, 1)}人が見ています`);
+}
+
+function nearBottom() { const m = $('#msgs'); return !m || m.scrollHeight - m.scrollTop - m.clientHeight < 90; }
+function scrollBottom(smooth) { const m = $('#msgs'); if (!m) return; m.scrollTo({ top: m.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); const b = $('#toBottom'); if (b) b.hidden = true; }
+
+const fmtTime = iso => new Date(iso).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+function dayLabel(iso) {
+  const d = new Date(iso), t = new Date();
+  const k = x => x.getFullYear() * 10000 + x.getMonth() * 100 + x.getDate();
+  const y = new Date(t); y.setDate(t.getDate() - 1);
+  if (k(d) === k(t)) return '今日'; if (k(d) === k(y)) return '昨日';
+  return `${d.getMonth() + 1}月${d.getDate()}日(${'日月火水木金土'[d.getDay()]})`;
+}
+function linkify(text) {
+  const frag = document.createDocumentFragment();
+  const re = /https?:\/\/[^\s<>"']+/g; let last = 0, m;
+  while ((m = re.exec(text))) {
+    let url = m[0], tail = '';
+    while (/[.,!?)」』、。）]$/.test(url)) { tail = url.slice(-1) + tail; url = url.slice(0, -1); }
+    if (m.index > last) frag.append(text.slice(last, m.index));
+    frag.append(h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, url));
+    if (tail) frag.append(tail);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) frag.append(text.slice(last));
+  return frag;
+}
+
+function renderMessages(forceBottom, fromRemote) {
+  const box = $('#msgs'); if (!box) return;
+  const was = nearBottom(), top = box.scrollTop;
+  const frag = document.createDocumentFragment();
+  const list = S.messages;
+  if (!list.length) {
+    frag.append(h('div', { class: 'empty-chat' }, h('b', {}, 'まだメッセージがないよ'), '最初のひとことを送ってみよう'));
+  }
+  let prev = null;
+  list.forEach((m, i) => {
+    const next = list[i + 1];
+    const day = new Date(m.created_at).toDateString();
+    if (!prev || new Date(prev.created_at).toDateString() !== day) frag.append(h('div', { class: 'day' }, dayLabel(m.created_at)));
+    const mine = m.user_id === S.me;
+    const sameAsPrev = prev && prev.user_id === m.user_id && new Date(prev.created_at).toDateString() === day && (new Date(m.created_at) - new Date(prev.created_at)) < 5 * 60000;
+    const sameAsNext = next && next.user_id === m.user_id && new Date(next.created_at).toDateString() === day && (new Date(next.created_at) - new Date(m.created_at)) < 5 * 60000;
+    const first = !sameAsPrev, last = !sameAsNext;
+    const p = profOf(m.user_id);
+    const bubble = h('div', { class: 'bubble', onclick: mine ? () => { S.openActions = S.openActions === m.id ? null : m.id; renderMessages(false); } : null }, linkify(m.content));
+    const line = h('div', { class: 'line' }, bubble,
+      last ? h('span', { class: 'time' }, fmtTime(m.created_at)) : null,
+      mine ? h('div', { class: 'actions' }, h('button', { class: 'del', onclick: () => deleteMessage(m.id) }, icon('trash'), '削除')) : null);
+    const row = h('div', { class: ['row', mine ? 'me' : '', first ? 'first' : '', last ? 'last' : '', m._pending ? 'pending' : '', S.openActions === m.id ? 'show' : ''].filter(Boolean).join(' ') },
+      mine ? null : h('div', { class: 'avwrap' }, first ? avatar(m.user_id, 36) : null),
+      h('div', { class: 'col' }, (!mine && first) ? h('div', { class: 'uname' }, p.name) : null, line));
+    frag.append(row);
+    prev = m;
+  });
+  box.replaceChildren(frag);
+  if (forceBottom || was) scrollBottom(false);
+  else {
+    box.scrollTop = top;
+    if (fromRemote) { const b = $('#toBottom'); if (b) b.hidden = false; }
+  }
+}
+
+/* ボイス UI */
+function personChip(p) {
+  const name = p.id === S.me ? S.profile.name : profOf(p.id).name;
+  const av = avatar(p.id, 44);
+  const holder = h('div', { class: 'person' },
+    h('div', { style: 'position:relative' }, av, p.muted ? h('span', { class: 'mutebadge' }, icon('micOff')) : null),
+    h('span', { class: 'pn' }, name));
+  return holder;
+}
+
+function renderVoicePanel() {
+  const el = $('#voicePanel'); if (!el) return;
+  el.replaceChildren();
+  const rid = S.roomId; if (!rid) return;
+  const members = voiceMembers(rid);
+  const inHere = voice.room === rid;
+  const actions = [];
+  if (inHere) {
+    actions.push(h('button', { class: 'btn ' + (voice.muted ? 'off' : 'ghost'), onclick: toggleMute }, icon(voice.muted ? 'micOff' : 'mic'), voice.muted ? 'ミュート中' : 'ミュート'));
+    actions.push(h('button', { class: 'btn red', onclick: leaveVoice }, icon('leave'), '退出'));
+  } else {
+    actions.push(h('button', { class: 'btn blue', onclick: () => joinVoice(rid) }, icon('headphones'), '通話に参加'));
+  }
+  el.append(h('div', { class: 'vp' },
+    h('div', { class: 'vp-head' }, icon('headphones'), h('b', {}, 'ボイスチャット'),
+      h('span', { class: 'sub' }, members.length ? `${members.length}人が参加中` : 'だれもいないよ')),
+    h('div', { class: 'vp-actions' }, actions),
+    members.length ? h('div', { class: 'vp-people' }, members.map(personChip)) : null));
+}
+
+function renderVoiceBar() {
+  const el = $('#voiceBar');
+  $('#app').classList.toggle('vb', !!voice.room);
+  if (!voice.room) { el.hidden = true; el.replaceChildren(); return; }
+  const room = roomById(voice.room);
+  el.hidden = false;
+  el.replaceChildren(
+    h('button', { class: 'vb-info', onclick: () => openRoom(voice.room) }, h('span', { class: 'live' }), '通話中 · ' + (room ? room.name : '')),
+    h('button', { class: 'icon-btn' + (voice.muted ? ' off' : ''), 'aria-label': voice.muted ? 'ミュート解除' : 'ミュート', onclick: toggleMute }, icon(voice.muted ? 'micOff' : 'mic')),
+    h('button', { class: 'icon-btn danger', 'aria-label': '通話から退出', onclick: leaveVoice }, icon('leave')));
+}
+
+function updateSpeakingUI() {
+  document.querySelectorAll('.av[data-uid]').forEach(el => el.classList.toggle('speaking', S.speaking.has(el.dataset.uid)));
+}
+
+/* =========================================================
+   ボイスチャット（WebRTC：全員が互いに直接つながる方式）
+   合図のやり取りは Supabase Realtime の broadcast を使用
+   ========================================================= */
+async function joinVoice(rid) {
+  if (voice.room === rid) return;
+  if (voice.room) await leaveVoice();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('この環境ではマイクが使えないよ（https で開いてね）', 4000);
+  if (voiceMembers(rid).filter(p => p.id !== S.me).length >= MAX_VOICE) return toast(`満員だよ（最大${MAX_VOICE}人）`);
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+  } catch (e) {
+    return toast('マイクの許可が必要だよ。ブラウザの設定を確認してね', 4200);
+  }
+  voice.stream = stream; voice.room = rid; voice.muted = false; voice.tries = {}; voice.early = {};
+  try { voice.ctx = new (window.AudioContext || window.webkitAudioContext)(); voice.ctx.resume(); } catch (e) { voice.ctx = null; }
+  watchLevel(S.me, stream);
+  trackPresence(); renderAll(); syncPeers();
+}
+
+async function leaveVoice() {
+  closeAllPeers();
+  if (voice.stream) voice.stream.getTracks().forEach(t => t.stop());
+  if (voice.ctx) { try { await voice.ctx.close(); } catch (e) {} }
+  voice.stream = null; voice.ctx = null; voice.room = null; voice.muted = false; voice.levels.clear(); voice.early = {};
+  S.speaking.clear();
+  trackPresence(); renderAll(); updateSpeakingUI();
+}
+
+function toggleMute() {
+  if (!voice.stream) return;
+  voice.muted = !voice.muted;
+  voice.stream.getAudioTracks().forEach(t => { t.enabled = !voice.muted; });
+  trackPresence(); renderVoicePanel(); renderVoiceBar();
+}
+
+function sendSignal(to, kind, data) { lobby && lobby.send({ type: 'broadcast', event: 'rtc', payload: { to, from: S.me, kind, data } }); }
+
+function closePeer(id) {
+  const p = voice.peers.get(id); if (!p) return;
+  clearTimeout(p.failTimer);
+  p.pc.onicecandidate = p.pc.ontrack = p.pc.onconnectionstatechange = null;
+  try { p.pc.close(); } catch (e) {}
+  if (p.audio) { p.audio.srcObject = null; p.audio.remove(); }
+  voice.peers.delete(id);
+  const l = voice.levels.get(id); if (l) { try { l.src.disconnect(); } catch (e) {} voice.levels.delete(id); }
+  S.speaking.delete(id);
+}
+function closeAllPeers() { for (const id of [...voice.peers.keys()]) closePeer(id); }
+
+function createPeer(id, initiator) {
+  closePeer(id);
+  const pc = new RTCPeerConnection({ iceServers: ICE });
+  const peer = { id, pc, initiator, audio: null, failTimer: null };
+  voice.peers.set(id, peer);
+  voice.stream.getTracks().forEach(t => pc.addTrack(t, voice.stream));
+  pc.onicecandidate = e => { if (e.candidate) sendSignal(id, 'ice', e.candidate.toJSON()); };
+  pc.ontrack = e => attachRemote(peer, e.streams[0] || new MediaStream([e.track]));
+  pc.onconnectionstatechange = () => {
+    clearTimeout(peer.failTimer);
+    const st = pc.connectionState;
+    if (st === 'connected') { voice.tries[id] = 0; }
+    else if (st === 'failed' || st === 'closed') restartPeer(id);
+    else if (st === 'disconnected') peer.failTimer = setTimeout(() => restartPeer(id), 5000);
+  };
+  return peer;
+}
+
+async function startOffer(id) {
+  if (!voice.stream) return;
+  const peer = createPeer(id, true);
+  const offer = await peer.pc.createOffer();
+  await peer.pc.setLocalDescription(offer);
+  sendSignal(id, 'offer', { type: offer.type, sdp: offer.sdp });
+}
+
+function restartPeer(id) {
+  const old = voice.peers.get(id);
+  const initiator = old ? old.initiator : (S.me < id);
+  closePeer(id);
+  voice.tries[id] = (voice.tries[id] || 0) + 1;
+  if (!voice.room || voice.tries[id] > 5) return;
+  const stillThere = S.presence.some(p => p.id === id && p.voiceRoom === voice.room);
+  if (initiator && stillThere) setTimeout(() => { if (voice.room && !voice.peers.has(id)) startOffer(id).catch(() => {}); }, 800);
+}
+
+// 入室している人を見て、つなぐ／切る。両方が同時に入っても衝突しないよう、IDが小さい側だけが発信する
+function syncPeers() {
+  if (!voice.room || !voice.stream) return;
+  const want = new Set(S.presence.filter(p => p.id !== S.me && p.voiceRoom === voice.room).map(p => p.id));
+  for (const id of [...voice.peers.keys()]) if (!want.has(id)) closePeer(id);
+  for (const id of want) if (!voice.peers.has(id) && S.me < id) startOffer(id).catch(e => console.warn(e));
+}
+
+async function flushIce(peer) {
+  const q = voice.early[peer.id] || []; voice.early[peer.id] = [];
+  for (const c of q) { try { await peer.pc.addIceCandidate(c); } catch (e) {} }
+}
+
+async function handleSignal(p) {
+  if (!p || p.to !== S.me || !voice.stream || !voice.room) return;
+  const { from, kind, data } = p;
+  try {
+    if (kind === 'offer') {
+      const peer = createPeer(from, false);
+      await peer.pc.setRemoteDescription(data);
+      await flushIce(peer);
+      const ans = await peer.pc.createAnswer();
+      await peer.pc.setLocalDescription(ans);
+      sendSignal(from, 'answer', { type: ans.type, sdp: ans.sdp });
+    } else if (kind === 'answer') {
+      const peer = voice.peers.get(from);
+      if (peer && peer.pc.signalingState === 'have-local-offer') { await peer.pc.setRemoteDescription(data); await flushIce(peer); }
+    } else if (kind === 'ice') {
+      const peer = voice.peers.get(from);
+      if (peer && peer.pc.remoteDescription) { try { await peer.pc.addIceCandidate(data); } catch (e) {} }
+      else (voice.early[from] = voice.early[from] || []).push(data);
+    }
+  } catch (e) { console.warn('[ふわり] signal', kind, e); }
+}
+
+function attachRemote(peer, stream) {
+  if (!peer.audio) {
+    const a = document.createElement('audio');
+    a.autoplay = true; a.setAttribute('playsinline', ''); a.playsInline = true;
+    $('#audioBox').append(a); peer.audio = a;
+  }
+  peer.audio.srcObject = stream;
+  const pr = peer.audio.play(); if (pr && pr.catch) pr.catch(() => toast('画面をタップすると音が出るよ'));
+  watchLevel(peer.id, stream);
+}
+
+// 話している人のリングを光らせる
+function watchLevel(id, stream) {
+  if (!voice.ctx) return;
+  try {
+    const src = voice.ctx.createMediaStreamSource(stream);
+    const an = voice.ctx.createAnalyser(); an.fftSize = 512; src.connect(an);
+    voice.levels.set(id, { an, src, buf: new Uint8Array(an.fftSize), last: 0 });
+  } catch (e) {}
+}
+function levelTick() {
+  if (!voice.levels.size) return;
+  const now = Date.now(); let changed = false;
+  for (const [id, l] of voice.levels) {
+    l.an.getByteTimeDomainData(l.buf);
+    let sum = 0; for (let i = 0; i < l.buf.length; i++) { const d = (l.buf[i] - 128) / 128; sum += d * d; }
+    const rms = Math.sqrt(sum / l.buf.length);
+    if (rms > 0.03 && !(id === S.me && voice.muted)) l.last = now;
+    const sp = now - l.last < 300, was = S.speaking.has(id);
+    if (sp && !was) { S.speaking.add(id); changed = true; } else if (!sp && was) { S.speaking.delete(id); changed = true; }
+  }
+  if (changed) updateSpeakingUI();
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
