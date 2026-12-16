@@ -1,1 +1,309 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>My VTuber Studio</title>
+  <style>
+    :root {
+      --ink: #292a30;
+      --muted: #92939b;
+      --line: #ececf0;
+      --soft: #f7f7f9;
+      --accent: #8b83a8;
+      --accent-soft: #f0eef6;
+      --good: #5b9b7c;
+      --bad: #c77c7c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink);
+      background: #fafafd;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button { font: inherit; }
+    .app { max-width: 1180px; margin: 0 auto; padding: 28px 22px 36px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:13px; background:var(--accent-soft); color:var(--accent); font-weight:800; }
+    h1 { margin:0; font-size:18px; letter-spacing:.02em; }
+    .sub { margin:3px 0 0; color:var(--muted); font-size:12px; }
+    .status { display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:white; padding:9px 12px; border-radius:999px; color:var(--muted); font-size:12px; }
+    .dot { width:7px; height:7px; border-radius:50%; background:#c5c5cc; }
+    .dot.on { background:var(--good); box-shadow:0 0 0 3px #e8f3ed; }
+    main { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,.8fr); gap:18px; }
+    .panel { background:white; border:1px solid var(--line); border-radius:22px; box-shadow:0 8px 30px rgba(35,35,55,.035); }
+    .stage-panel { padding:16px; }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:3px 3px 13px; }
+    .panel-head strong { font-size:13px; }
+    .tiny { font-size:11px; color:var(--muted); }
+    .stage {
+      position:relative; min-height:580px; overflow:hidden; border-radius:16px;
+      display:flex; align-items:center; justify-content:center;
+      background:
+        radial-gradient(ellipse at 50% 40%, rgba(239,237,246,.8), transparent 55%),
+        linear-gradient(145deg,#fbfbfd,#f5f5f8);
+    }
+    .stage::before { content:""; position:absolute; inset:0; opacity:.3; pointer-events:none;
+      background-image:linear-gradient(rgba(180,180,195,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(180,180,195,.13) 1px,transparent 1px);
+      background-size:32px 32px; mask-image:linear-gradient(to bottom,black,transparent 90%);
+    }
+    .avatar-wrap { position:relative; z-index:1; width:min(72%,430px); height:560px; display:flex; align-items:center; justify-content:center; transform-origin:50% 25%; will-change:transform; transition:transform .12s linear; }
+    #avatar { display:block; max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 14px 18px rgba(30,30,45,.08)); user-select:none; -webkit-user-drag:none; }
+    .placeholder { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:30px; color:var(--muted); z-index:2; }
+    .placeholder.show { display:flex; }
+    .placeholder-card { background:rgba(255,255,255,.9); border:1px dashed #d8d7e0; border-radius:16px; padding:18px; max-width:290px; font-size:13px; line-height:1.8; }
+    .stage-note { position:absolute; bottom:14px; left:16px; z-index:2; font-size:10px; color:#a2a1aa; }
+    .side { display:flex; flex-direction:column; gap:18px; }
+    .control-panel { padding:18px; }
+    .section-title { margin:0 0 14px; font-size:13px; }
+    .btn { border:1px solid var(--line); background:white; color:var(--ink); border-radius:12px; padding:11px 13px; cursor:pointer; transition:.18s; font-size:12px; }
+    .btn:hover { border-color:#c9c4d8; transform:translateY(-1px); }
+    .btn.primary { color:white; border-color:var(--accent); background:var(--accent); }
+    .btn.primary:hover { background:#77708f; }
+    .btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+    .btn-row { display:flex; gap:8px; }
+    .btn-row .btn { flex:1; }
+    .state-line { display:flex; justify-content:space-between; gap:10px; font-size:11px; color:var(--muted); margin:13px 0 7px; }
+    .meter { height:6px; background:#f0eff3; border-radius:99px; overflow:hidden; }
+    .meter > span { display:block; width:0%; height:100%; background:var(--accent); border-radius:99px; transition:width .12s; }
+    .hint { color:var(--muted); font-size:11px; line-height:1.7; margin:12px 0 0; }
+    .toggle-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid #f2f2f4; font-size:12px; }
+    .toggle-row:last-child { border-bottom:0; padding-bottom:0; }
+    input[type="checkbox"] { accent-color:var(--accent); width:16px; height:16px; }
+    .camera-box { overflow:hidden; border-radius:13px; background:#f4f4f6; aspect-ratio:16/9; position:relative; }
+    #cameraPreview { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block; }
+    .camera-label { position:absolute; left:9px; bottom:8px; color:white; font-size:10px; background:rgba(25,25,32,.45); padding:4px 7px; border-radius:6px; }
+    .footer { text-align:center; color:#aaa9b1; font-size:10px; padding-top:18px; }
+    @media (max-width:800px) {
+      .app { padding:18px 13px 28px; }
+      main { grid-template-columns:1fr; }
+      .stage { min-height:500px; }
+      .avatar-wrap { height:480px; width:min(80%,380px); }
+      header { margin-bottom:16px; }
+    }
+    @media (max-width:420px) {
+      .stage { min-height:430px; }
+      .avatar-wrap { height:410px; }
+      .status { font-size:10px; padding:8px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">m.</div>
+        <div><h1>My VTuber Studio</h1><p class="sub">your little virtual studio</p></div>
+      </div>
+      <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">カメラ未接続</span></div>
+    </header>
 
+    <main>
+      <section class="panel stage-panel">
+        <div class="panel-head"><strong>CHARACTER PREVIEW</strong><span class="tiny">LIVE AVATAR</span></div>
+        <div class="stage">
+          <div class="avatar-wrap" id="avatarWrap">
+            <img id="avatar" src="assets/character.webp" alt="VTuber character">
+          </div>
+          <div class="placeholder" id="placeholder">
+            <div class="placeholder-card">キャラクター画像が見つかりません。<br><b>assets/character.webp</b><br>に画像を配置してください。</div>
+          </div>
+          <div class="stage-note">CAMERA TRACKING · PREVIEW</div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="panel control-panel">
+          <h2 class="section-title">カメラ設定</h2>
+          <div class="btn-row">
+            <button class="btn primary" id="startBtn">カメラを起動</button>
+            <button class="btn" id="stopBtn" disabled>停止</button>
+          </div>
+          <p class="hint" id="cameraMessage">カメラを起動すると、顔の向きに合わせてキャラクターが動きます。初回はブラウザのカメラ使用許可が必要です。</p>
+          <div class="state-line"><span>顔の検出</span><b id="faceState">待機中</b></div>
+          <div class="meter"><span id="faceMeter"></span></div>
+        </section>
+
+        <section class="panel control-panel">
+          <h2 class="section-title">動きの設定</h2>
+          <label class="toggle-row"><span>顔の向きを反映</span><input type="checkbox" id="trackingToggle" checked></label>
+          <label class="toggle-row"><span>頭の傾きを反映</span><input type="checkbox" id="tiltToggle" checked></label>
+          <label class="toggle-row"><span>自然な待機モーション</span><input type="checkbox" id="idleToggle" checked></label>
+          <label class="toggle-row"><span>カメラプレビューを表示</span><input type="checkbox" id="previewToggle"></label>
+          <p class="hint">※最初の試作版では、元イラスト全体を動かします。目・口・髪を個別に動かすには、後で画像をパーツ分けします。</p>
+        </section>
+
+        <section class="panel control-panel">
+          <h2 class="section-title">カメラプレビュー</h2>
+          <div class="camera-box">
+            <video id="cameraPreview" autoplay playsinline muted></video>
+            <span class="camera-label">LOCAL CAMERA</span>
+          </div>
+          <p class="hint">カメラ映像はこのブラウザ内で顔認識に使用します。このページのコードでは映像を外部サーバーへ送信しません。</p>
+        </section>
+      </aside>
+    </main>
+    <div class="footer">MY VTUBER STUDIO · MADE FOR YOUR CHARACTER</div>
+  </div>
+
+  <script type="module">
+    import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+    const $ = (id) => document.getElementById(id);
+    const video = $("cameraPreview");
+    const avatarWrap = $("avatarWrap");
+    const avatar = $("avatar");
+    const startBtn = $("startBtn");
+    const stopBtn = $("stopBtn");
+    const statusDot = $("statusDot");
+    const statusText = $("statusText");
+    const cameraMessage = $("cameraMessage");
+    const faceState = $("faceState");
+    const faceMeter = $("faceMeter");
+
+    let stream = null;
+    let landmarker = null;
+    let running = false;
+    let lastVideoTime = -1;
+    let rafId = 0;
+    let smoothX = 0, smoothY = 0, smoothRoll = 0;
+    let idleTime = 0;
+
+    avatar.addEventListener("error", () => $("placeholder").classList.add("show"));
+    avatar.addEventListener("load", () => $("placeholder").classList.remove("show"));
+
+    async function createLandmarker() {
+      if (landmarker) return landmarker;
+      cameraMessage.textContent = "顔認識モデルを読み込んでいます…（初回は少し時間がかかります）";
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+      );
+      landmarker = await FaceLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numFaces: 1,
+        outputFaceBlendshapes: false
+      });
+      return landmarker;
+    }
+
+    async function startCamera() {
+      if (running) return;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        cameraMessage.textContent = "この環境ではカメラを利用できません。HTTPSのGitHub Pagesかlocalhostで開いてください。";
+        return;
+      }
+      startBtn.disabled = true;
+      cameraMessage.textContent = "カメラに接続しています…";
+      try {
+        await createLandmarker();
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }
+        });
+        video.srcObject = stream;
+        await video.play();
+        running = true;
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        statusDot.classList.add("on");
+        statusText.textContent = "カメラ接続中";
+        cameraMessage.textContent = "顔をカメラに向けてください。顔を認識するとキャラクターが反応します。";
+        lastVideoTime = -1;
+        rafId = requestAnimationFrame(trackFrame);
+      } catch (err) {
+        console.error(err);
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        const msg = err?.name === "NotAllowedError"
+          ? "カメラの使用が許可されませんでした。ブラウザのサイト設定からカメラを許可してください。"
+          : err?.name === "NotFoundError"
+          ? "利用できるカメラが見つかりませんでした。"
+          : "起動に失敗しました。HTTPS接続・カメラ設定・インターネット接続を確認してください。";
+        cameraMessage.textContent = msg;
+        statusText.textContent = "接続できません";
+      }
+    }
+
+    function stopCamera() {
+      running = false;
+      cancelAnimationFrame(rafId);
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      stream = null;
+      video.srcObject = null;
+      avatarWrap.style.transform = "translate(0,0) rotate(0deg) scale(1)";
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      statusDot.classList.remove("on");
+      statusText.textContent = "カメラ未接続";
+      faceState.textContent = "待機中";
+      faceMeter.style.width = "0%";
+      cameraMessage.textContent = "カメラを停止しました。";
+    }
+
+    function trackFrame() {
+      if (!running) return;
+      if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        const result = landmarker.detectForVideo(video, performance.now());
+        if (result.faceLandmarks?.length) {
+          const p = result.faceLandmarks[0];
+          // Approximate head position from facial landmarks.
+          const nose = p[1];
+          const leftEye = p[33];
+          const rightEye = p[263];
+          const eyeMidX = (leftEye.x + rightEye.x) / 2;
+          const eyeMidY = (leftEye.y + rightEye.y) / 2;
+          const roll = Math.atan2(rightEye.y - leftEye.y, rightEye.x - leftEye.x) * 180 / Math.PI;
+
+          // Mirror the horizontal direction to match a selfie camera.
+          const targetX = Math.max(-1, Math.min(1, (0.5 - nose.x) * 2.2));
+          const targetY = Math.max(-1, Math.min(1, (0.43 - eyeMidY) * 2.0));
+          const targetRoll = Math.max(-18, Math.min(18, -roll));
+
+          smoothX += (targetX - smoothX) * 0.13;
+          smoothY += (targetY - smoothY) * 0.13;
+          smoothRoll += (targetRoll - smoothRoll) * 0.13;
+
+          faceState.textContent = "認識中";
+          faceMeter.style.width = "100%";
+        } else {
+          smoothX *= 0.94; smoothY *= 0.94; smoothRoll *= 0.94;
+          faceState.textContent = "顔を探しています";
+          faceMeter.style.width = "15%";
+        }
+      }
+      applyMotion();
+      rafId = requestAnimationFrame(trackFrame);
+    }
+
+    function applyMotion() {
+      const trackingOn = $("trackingToggle").checked;
+      const tiltOn = $("tiltToggle").checked;
+      const idleOn = $("idleToggle").checked;
+      idleTime += 0.025;
+      const idleY = idleOn ? Math.sin(idleTime) * 2.2 : 0;
+      const idleRotate = idleOn ? Math.sin(idleTime * 0.65) * 0.45 : 0;
+      const x = trackingOn ? smoothX * 18 : 0;
+      const y = trackingOn ? smoothY * 12 : 0;
+      const rot = tiltOn ? smoothRoll : 0;
+      avatarWrap.style.transform =
+        `translate(${x}px, ${y + idleY}px) rotate(${rot + idleRotate}deg) scale(1)`;
+    }
+
+    $("previewToggle").addEventListener("change", (e) => {
+      video.style.visibility = e.target.checked ? "visible" : "hidden";
+    });
+    startBtn.addEventListener("click", startCamera);
+    stopBtn.addEventListener("click", stopCamera);
+    window.addEventListener("beforeunload", () => {
+      if (stream) stream.getTracks().forEach(track => track.stop());
+    });
+  </script>
+</body>
+</html>
