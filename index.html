@@ -39,7 +39,7 @@
     .panel-head strong { font-size:13px; }
     .tiny { font-size:11px; color:var(--muted); }
     .stage {
-      position:relative; min-height:580px; overflow:hidden; border-radius:16px;
+      position:relative; min-height:580px; height:580px; overflow:hidden; border-radius:16px;
       display:flex; align-items:center; justify-content:center;
       background:
         radial-gradient(ellipse at 50% 40%, rgba(239,237,246,.8), transparent 55%),
@@ -49,8 +49,11 @@
       background-image:linear-gradient(rgba(180,180,195,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(180,180,195,.13) 1px,transparent 1px);
       background-size:32px 32px; mask-image:linear-gradient(to bottom,black,transparent 90%);
     }
-    .avatar-wrap { position:relative; z-index:1; width:min(72%,430px); height:560px; display:flex; align-items:center; justify-content:center; transform-origin:50% 25%; will-change:transform; transition:transform .12s linear; }
-    #avatar { display:block; max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 14px 18px rgba(30,30,45,.08)); user-select:none; -webkit-user-drag:none; }
+    .avatar-wrap { position:absolute; inset:0; z-index:1; will-change:transform; }
+    .rig { position:absolute; top:0; left:50%; height:100%; aspect-ratio:484/1536; transform:translateX(-50%); }
+    .layer { position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; -webkit-user-drag:none; pointer-events:none; }
+    .layer.body { transform-origin:50% 100%; -webkit-mask-image:linear-gradient(to bottom,transparent 18.6%,#000 21.2%); mask-image:linear-gradient(to bottom,transparent 18.6%,#000 21.2%); }
+    .layer.head { transform-origin:50% 19.2%; -webkit-mask-image:linear-gradient(to bottom,#000 18.6%,transparent 21.2%); mask-image:linear-gradient(to bottom,#000 18.6%,transparent 21.2%); }
     .placeholder { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:30px; color:var(--muted); z-index:2; }
     .placeholder.show { display:flex; }
     .placeholder-card { background:rgba(255,255,255,.9); border:1px dashed #d8d7e0; border-radius:16px; padding:18px; max-width:290px; font-size:13px; line-height:1.8; }
@@ -79,13 +82,11 @@
     @media (max-width:800px) {
       .app { padding:18px 13px 28px; }
       main { grid-template-columns:1fr; }
-      .stage { min-height:500px; }
-      .avatar-wrap { height:480px; width:min(80%,380px); }
+      .stage { min-height:500px; height:500px; }
       header { margin-bottom:16px; }
     }
     @media (max-width:420px) {
-      .stage { min-height:430px; }
-      .avatar-wrap { height:410px; }
+      .stage { min-height:430px; height:430px; }
       .status { font-size:10px; padding:8px 9px; }
     }
   </style>
@@ -105,10 +106,13 @@
         <div class="panel-head"><strong>CHARACTER PREVIEW</strong><span class="tiny">LIVE AVATAR</span></div>
         <div class="stage">
           <div class="avatar-wrap" id="avatarWrap">
-            <img id="avatar" src="character.webp" alt="VTuber character">
+            <div class="rig" id="rig" style="height:200%">
+              <img class="layer body" id="avatar" src="assets/character.webp" alt="VTuber character">
+              <img class="layer head" id="head" src="assets/character.webp" alt="" aria-hidden="true">
+            </div>
           </div>
           <div class="placeholder" id="placeholder">
-            <div class="placeholder-card">キャラクター画像が見つかりません。<br><b>asset/character.webp</b><br>に画像を配置してください。</div>
+            <div class="placeholder-card">キャラクター画像が見つかりません。<br><b>assets/character.webp</b><br>に画像を配置してください。</div>
           </div>
           <div class="stage-note">CAMERA TRACKING · PREVIEW</div>
         </div>
@@ -131,8 +135,9 @@
           <label class="toggle-row"><span>顔の向きを反映</span><input type="checkbox" id="trackingToggle" checked></label>
           <label class="toggle-row"><span>頭の傾きを反映</span><input type="checkbox" id="tiltToggle" checked></label>
           <label class="toggle-row"><span>自然な待機モーション</span><input type="checkbox" id="idleToggle" checked></label>
+          <label class="toggle-row"><span>全身を表示（オフでバストアップ）</span><input type="checkbox" id="fullToggle"></label>
           <label class="toggle-row"><span>カメラプレビューを表示</span><input type="checkbox" id="previewToggle"></label>
-          <p class="hint">※最初の試作版では、元イラスト全体を動かします。目・口・髪を個別に動かすには、後で画像をパーツ分けします。</p>
+          <p class="hint">※頭と体を分けて動かしています。カメラがオフの間はマウスに合わせて頭が動きます。目・口・髪を個別に動かすには、後で画像をパーツ分けします。</p>
         </section>
 
         <section class="panel control-panel">
@@ -170,6 +175,13 @@
     let rafId = 0;
     let smoothX = 0, smoothY = 0, smoothRoll = 0;
     let idleTime = 0;
+    const rig = $("rig"), headEl = $("head");
+    const mouse = { x: 0, y: 0 };
+    window.addEventListener("pointermove", (e) => {
+      mouse.x = (e.clientX / innerWidth - 0.5) * 2;
+      mouse.y = (0.5 - e.clientY / innerHeight) * 2;
+    });
+    $("fullToggle").addEventListener("change", (e) => { rig.style.height = e.target.checked ? "100%" : "200%"; });
 
     avatar.addEventListener("error", () => $("placeholder").classList.add("show"));
     avatar.addEventListener("load", () => $("placeholder").classList.remove("show"));
@@ -236,7 +248,6 @@
       if (stream) stream.getTracks().forEach(track => track.stop());
       stream = null;
       video.srcObject = null;
-      avatarWrap.style.transform = "translate(0,0) rotate(0deg) scale(1)";
       startBtn.disabled = false;
       stopBtn.disabled = true;
       statusDot.classList.remove("on");
@@ -278,7 +289,6 @@
           faceMeter.style.width = "15%";
         }
       }
-      applyMotion();
       rafId = requestAnimationFrame(trackFrame);
     }
 
@@ -287,14 +297,21 @@
       const tiltOn = $("tiltToggle").checked;
       const idleOn = $("idleToggle").checked;
       idleTime += 0.025;
-      const idleY = idleOn ? Math.sin(idleTime) * 2.2 : 0;
-      const idleRotate = idleOn ? Math.sin(idleTime * 0.65) * 0.45 : 0;
-      const x = trackingOn ? smoothX * 18 : 0;
-      const y = trackingOn ? smoothY * 12 : 0;
-      const rot = tiltOn ? smoothRoll : 0;
-      avatarWrap.style.transform =
-        `translate(${x}px, ${y + idleY}px) rotate(${rot + idleRotate}deg) scale(1)`;
+      if (!running) {
+        // カメラ停止中はマウス追従（なければ中央に戻る）
+        smoothX += (mouse.x - smoothX) * 0.06;
+        smoothY += (mouse.y - smoothY) * 0.06;
+        smoothRoll += (mouse.x * 8 - smoothRoll) * 0.06;
+      }
+      const breath = idleOn ? Math.sin(idleTime) : 0;
+      const sway = idleOn ? Math.sin(idleTime * 0.65) : 0;
+      const hx = trackingOn ? smoothX * 8 : 0;
+      const hy = trackingOn ? smoothY * 4 : 0;
+      const hr = (tiltOn ? smoothRoll * 0.7 : 0) + (trackingOn ? smoothX * 3 : 0) + sway * 0.6;
+      headEl.style.transform = `translate(${hx}px, ${hy + breath * 1.2}px) rotate(${hr}deg)`;
+      avatar.style.transform = `translate(${hx * 0.3}px, 0) rotate(${sway * 0.15}deg) scaleY(${1 + breath * 0.003})`;
     }
+    (function loop() { applyMotion(); requestAnimationFrame(loop); })();
 
     $("previewToggle").addEventListener("change", (e) => {
       video.style.visibility = e.target.checked ? "visible" : "hidden";
